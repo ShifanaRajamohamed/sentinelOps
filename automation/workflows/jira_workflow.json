@@ -1,0 +1,74 @@
+{
+  "name": "SentinelOps – Jira Ticket Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "jira",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-jira",
+      "name": "Webhook – Jira Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "resource": "issue",
+        "operation": "create",
+        "project": {
+          "__rl": true,
+          "value": "YOUR_JIRA_PROJECT_KEY",
+          "mode": "name"
+        },
+        "summary": "={{ $json.body.title }}",
+        "issueType": {
+          "__rl": true,
+          "value": "Bug",
+          "mode": "name"
+        },
+        "additionalFields": {
+          "description": "={{ $json.body.description }}",
+          "priority": {
+            "name": "={{ $json.body.severity === 'critical' ? 'Highest' : $json.body.severity === 'high' ? 'High' : 'Medium' }}"
+          },
+          "labels": ["sentinelops", "ai-detected"]
+        }
+      },
+      "id": "jira-create",
+      "name": "Jira – Create Issue",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "YOUR_JIRA_CREDENTIAL_ID",
+          "name": "Jira Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"jira_key\": $json.key } }}"
+      },
+      "id": "respond-jira",
+      "name": "Respond – Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "Webhook – Jira Trigger": {
+      "main": [[ { "node": "Jira – Create Issue", "type": "main", "index": 0 } ]]
+    },
+    "Jira – Create Issue": {
+      "main": [[ { "node": "Respond – Success", "type": "main", "index": 0 } ]]
+    }
+  },
+  "active": true,
+  "settings": { "executionOrder": "v1" },
+  "tags": ["sentinelops", "jira"]
+}
